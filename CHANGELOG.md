@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+- No change to the bar itself
+- GitHub Actions: `actions/checkout` updated from v5 to v7 (Dependabot, pull request #1)
+
 ## 0.21.0
 - Cost warning: the cost turns yellow △ and red ▲ at two amounts you choose in `/tokenomics-setup` (suggested $10 / $25, or type your own like `5/20`)
 - Today's total: `today $12.40` adds up all sessions today on this computer, shown once there is more than one. Stored locally, one number per session, replaced the next day
