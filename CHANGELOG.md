@@ -1,0 +1,35 @@
+# Changelog
+
+## 0.9.0
+- Traffic-light colours for limits and context: up to 50 % green, up to 75 % yellow (△), above red (▲)
+- `/tokenomics-explain` in all eight setup languages
+- Version number shown in `/tokenomics-explain`; version check across all files
+
+## 0.8.0
+- New command `/tokenomics-reset`: back to the defaults, keeps your setup language
+
+## 0.7.0
+- No change to the bar itself
+- License: MIT, copyright Rheinwolf
+
+## 0.6.0
+- Fixed: a syntax error in 0.5.0 kept Tokenomics from loading
+- New command `/tokenomics-explain`: explains the cost figure
+- Syntax check for all hooks files
+
+## 0.5.0
+- New command `/tokenomics-setup`
+- Setup asks for your language first (detected from your messages, any spelling); setup texts in 8 languages
+
+## 0.4.0
+- Guided setup in Claude's own question dialog; choices saved for every session
+
+## 0.3.0
+- Renamed from Session Bar to Tokenomics: plugin, marketplace, command, README and license
+
+## 0.2.0
+- No change to the bar itself
+- README: install lines for the repository under its first name, `Rheinwolf/session-bar`
+
+## 0.1.0
+- First release, still called Session Bar: API cost / API value, 5h and 7d limits, context, model, project + git, session time
