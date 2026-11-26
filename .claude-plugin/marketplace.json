@@ -1,5 +1,5 @@
 {
   "name": "rheinwolf",
   "owner": { "name": "Rheinwolf" },
-  "plugins": [{ "name": "tokenomics-bar", "source": "./", "version": "0.12.0" }]
+  "plugins": [{ "name": "tokenomics-bar", "source": "./", "version": "0.13.0" }]
 }
