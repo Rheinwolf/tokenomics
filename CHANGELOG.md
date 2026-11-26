@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+- Community files: Code of Conduct, contributing guide, accessibility statement
+- Issue forms for bug reports and feature requests, a security contact link, and a pull request template
+
 ## 0.14.0
 - Added a security policy (SECURITY.md): supported versions, private reporting through GitHub, what counts as a security issue, security design
 
