@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.0
+- No change to the bar itself
+- GitHub Actions: `actions/setup-node` updated from v5 to v7 (Dependabot, pull request #2)
+
 ## 0.22.0
 - No change to the bar itself
 - GitHub Actions: `actions/checkout` updated from v5 to v7 (Dependabot, pull request #1)
