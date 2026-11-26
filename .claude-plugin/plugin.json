@@ -1,6 +1,6 @@
 {
   "name": "session-bar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A calm session bar above the prompt: API cost (or API value on a subscription), 5h/7d limits, context, model, git and duration.",
   "license": "MIT",
   "userConfig": {
