@@ -53,6 +53,11 @@ const STORE_KEY = 'config'
 const ECB_KEY = 'ecb'
 const DAY_KEY = 'day'
 const ALERTED_KEY = 'alerted'
+const ECB_TRY_KEY = 'ecbTry'
+const HINT_KEY = 'hinted'
+// Read-only git, fixed text. The two settings switch off escaped file names and the
+// file-system monitor, a program that a repository's own git config could otherwise start.
+const GIT = ['git', '-c', 'core.quotePath=false', '-c', 'core.fsmonitor=false']
 const GROUPS: Group[] = ['limits', 'resets', 'context', 'model', 'repo', 'lines', 'perline', 'today', 'duration']
 const PANE = 'tokenomics-changes'
 
@@ -76,18 +81,21 @@ function groupOf(key: string): Group | null {
 
 function sanitize(raw: unknown): Config {
   const c = (raw && typeof raw === 'object' ? raw : {}) as Partial<Config> & { detail?: string }
+  const currency = typeof c.currency === 'string' ? c.currency.trim().toUpperCase() : ''
+  const costWarn = typeof c.costWarn === 'number' && Number.isFinite(c.costWarn) && c.costWarn > 0 ? c.costWarn : null
+  const costAlert = typeof c.costAlert === 'number' && Number.isFinite(c.costAlert) && c.costAlert > 0 ? c.costAlert : null
   return {
     // Before 0.19.0 there was a detail level; "compact" carries over as the quick switch.
     compact: typeof c.compact === 'boolean' ? c.compact : c.detail === 'compact',
-    currency: typeof c.currency === 'string' ? c.currency.trim().toUpperCase().slice(0, 6) : '',
+    currency: /^[A-Z]{3}$/.test(currency) && currency !== 'USD' ? currency : '',
     rate: typeof c.rate === 'number' && Number.isFinite(c.rate) && c.rate > 0 ? c.rate : null,
     liveRate: c.liveRate === true,
     showPane: c.showPane === true,
     hidden: Array.isArray(c.hidden) ? c.hidden.filter((g): g is Group => GROUPS.includes(g as Group)) : [],
     isSetUp: c.isSetUp === true,
     lang: byCode(typeof c.lang === 'string' ? c.lang : 'en').code,
-    costWarn: typeof c.costWarn === 'number' && c.costWarn > 0 ? c.costWarn : null,
-    costAlert: typeof c.costAlert === 'number' && c.costAlert > 0 ? c.costAlert : null,
+    costWarn,
+    costAlert: costAlert !== null && (costWarn === null || costAlert > costWarn) ? costAlert : null,
     alerts: c.alerts !== false,
   }
 }
@@ -124,11 +132,12 @@ async function refreshRepo($: EngineInterface): Promise<void> {
       files: [] as ChangedFile[],
     }
     // Three read-only git commands, run locally in the project folder. Nothing leaves the machine.
-    const branch = await $.process.run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, timeoutMs: 5000 })
+    const branch = await $.process.run([...GIT, 'rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, timeoutMs: 5000 })
     if (branch.exitCode === 0) {
-      repo.branch = branch.stdout.trim() || null
-      const status = await $.process.run(['git', 'status', '--porcelain'], { cwd: root, timeoutMs: 5000 })
-      const numstat = await $.process.run(['git', 'diff', '--numstat', 'HEAD'], { cwd: root, timeoutMs: 5000 })
+      const name = branch.stdout.trim()
+      repo.branch = name === 'HEAD' ? 'detached' : name || null // no branch checked out
+      const status = await $.process.run([...GIT, 'status', '--porcelain', '--untracked-files=all'], { cwd: root, timeoutMs: 5000 })
+      const numstat = await $.process.run([...GIT, 'diff', '--numstat', '--no-ext-diff', '--no-textconv', 'HEAD'], { cwd: root, timeoutMs: 5000 })
       const statusOut = status.exitCode === 0 ? status.stdout : ''
       repo.dirty = statusOut.trim().length > 0
       repo.files = parseChanges(numstat.exitCode === 0 ? numstat.stdout : '', statusOut)
@@ -146,45 +155,61 @@ async function refreshRepo($: EngineInterface): Promise<void> {
 /**
  * Opt-in only: the daily ECB reference rate for the chosen currency. At most one request
  * per day, to ecb.europa.eu, without any data about the user; cached in the local store.
+ * A request that fails (offline, or a currency the ECB does not list) counts as the day's
+ * request too: the attempt is noted before it is made. /tokenomics-setup clears the note.
  */
 async function refreshRate($: EngineInterface): Promise<void> {
   try {
     const config = await read($, configAtom)
     if (!config.liveRate || !config.currency) return
     const today = new Date(await $.clock.now()).toISOString().slice(0, 10)
-    const cached = (await $.store.get(ECB_KEY)) as Ecb
-    if (cached && cached.currency === config.currency && cached.fetchedDay === today) {
-      await update($, ecbAtom, () => cached)
+    const stored = (await $.store.get(ECB_KEY)) as Ecb
+    const cached = stored && typeof stored === 'object' && stored.currency === config.currency && stored.rate > 0 ? stored : null
+    const tried = (await $.store.get(ECB_TRY_KEY)) as { currency?: string; day?: string } | null
+    const triedToday = !!tried && typeof tried === 'object' && tried.currency === config.currency && tried.day === today
+    if (triedToday || (cached && cached.fetchedDay === today)) {
+      if (cached) await update($, ecbAtom, () => cached) // may be an older rate: better than none
       return
     }
+    await $.store.set(ECB_TRY_KEY, { currency: config.currency, day: today })
+    if (cached) await update($, ecbAtom, () => cached)
     const res = await $.http.fetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml')
     const parsed = res.ok ? parseEcbRate(res.text, config.currency) : null
     if (parsed) {
       const ecb: Ecb = { currency: config.currency, rate: parsed.rate, date: parsed.date, fetchedDay: today }
       await $.store.set(ECB_KEY, ecb)
       await update($, ecbAtom, () => ecb)
-    } else if (cached && cached.currency === config.currency) {
-      await update($, ecbAtom, () => cached) // offline or ECB down: keep the last known rate
     }
   } catch {
-    // No network: the converted value is simply left out.
+    // No network: the last known rate stays, or the converted value is simply left out.
   }
 }
 
-/** Today's total: each session's cost is stored under its start time, locally, for the current day only. */
+/**
+ * Today's total: what each session added today is stored under its start time, locally.
+ * The store is read and written back to back so that two sessions finishing at the same
+ * moment rarely overwrite each other; if they do, the next turn adds what was missed.
+ */
 async function recordDay($: EngineInterface, write: boolean): Promise<void> {
   try {
     const day = localDay(await $.clock.now())
+    const usage = write ? await $.session.usage() : null
+    const cost = usage?.cost?.usd
     let log = (await $.store.get(DAY_KEY)) as DayLog | null
-    if (write) {
-      const usage = await $.session.usage()
-      const cost = usage.cost?.usd
-      if (typeof cost === 'number' && typeof usage.startedAt === 'number') {
-        log = addToDay(log, day, String(usage.startedAt), cost)
-        await $.store.set(DAY_KEY, log)
-      }
+    if (usage && typeof cost === 'number' && typeof usage.startedAt === 'number') {
+      log = addToDay(log, day, String(usage.startedAt), cost, localDay(usage.startedAt) === day)
+      await $.store.set(DAY_KEY, log)
     }
-    await update($, dayAtom, () => (log && log.day === day ? log : null))
+    await update($, dayAtom, () => (log && typeof log === 'object' ? log : null))
+  } catch {}
+}
+
+/** The "type /tokenomics-setup" hint, once per computer instead of at every session start. */
+async function hintSetup($: EngineInterface): Promise<void> {
+  try {
+    if ((await $.store.get(HINT_KEY)) === true) return
+    await $.store.set(HINT_KEY, true)
+    $.ui.toast('Tokenomics: type /tokenomics-setup to choose what the bar shows')
   } catch {}
 }
 
@@ -265,14 +290,15 @@ async function runSetup($: EngineInterface): Promise<string> {
 
   // Second currency
   const cur = (await $.ui.ask(step(t.s3), { header: t.currency.slice(0, 12), options: [t.s3usd, 'EUR', 'GBP', 'CHF'] })).trim()
-  const code = cur === t.s3usd ? '' : cur.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6)
-  config.currency = code === 'USD' ? '' : code
+  // A currency code has three letters; anything else ("Euro", "$") means USD only.
+  const code = cur === t.s3usd ? '' : cur.toUpperCase()
+  config.currency = /^[A-Z]{3}$/.test(code) && code !== 'USD' ? code : ''
   config.rate = null
   config.liveRate = false
 
   // Rate: daily ECB rate (opt-in) or a fixed rate typed under Other
   if (config.currency) {
-    const answer = await $.ui.ask(step(t.s4(config.currency)), { header: 'Rate', options: [t.s4live, t.s4o[0]] })
+    const answer = await $.ui.ask(step(t.s4(config.currency)), { header: t.rate.slice(0, 12), options: [t.s4live, t.s4skip] })
     if (answer.trim() === t.s4live) {
       config.liveRate = true
     } else {
@@ -284,7 +310,11 @@ async function runSetup($: EngineInterface): Promise<string> {
 
   await saveConfig($, config)
   await update($, ecbAtom, () => null)
+  try {
+    await $.store.set(ECB_TRY_KEY, { currency: '', day: '' }) // a fresh setup may ask the ECB again
+  } catch {}
   await refreshRate($)
+  const noRate = config.liveRate && !(await read($, ecbAtom))
   try {
     $.ui.toast(t.done)
   } catch {}
@@ -299,6 +329,7 @@ async function runSetup($: EngineInterface): Promise<string> {
     t.done,
     `  ${t.shows}: ${visible.join(', ')}`,
     `  ${t.currency}: ${currencyText}`,
+    ...(noRate ? [`  ${t.noRate(config.currency)}`] : []),
     `  ${t.costWarn}: ${config.costWarn ? `$${config.costWarn}${config.costAlert ? ` / $${config.costAlert}` : ''}` : t.s5none}`,
     ...(hidden.includes('limits') ? [] : [`  ${t.alerts}: ${config.alerts ? t.yes : t.no}`]),
     '',
@@ -370,11 +401,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await registerCommands($)
     const config = await loadConfig($)
-    if (!config.isSetUp) {
-      try {
-        $.ui.toast('Tokenomics: type /tokenomics-setup to choose what the bar shows')
-      } catch {}
-    }
+    if (!config.isSetUp) void hintSetup($)
     void refreshRepo($)
     void refreshRate($)
     void recordDay($, false)
@@ -390,7 +417,7 @@ export const register: Register = on => {
     if (arg === 'changes') return changesCommand($)
     // Quick switch: compact (cost, limits, context) <-> your own selection from the setup.
     const current = await read($, configAtom)
-    const compact = arg === 'compact' ? true : arg === 'normal' || arg === 'full' ? false : !current.compact
+    const compact = arg === 'compact' ? true : arg === 'full' ? false : !current.compact
     await saveConfig($, { ...current, compact })
     return {
       text: compact
@@ -483,6 +510,13 @@ export const register: Register = on => {
       } catch {}
       const now = await $.clock.now()
       const live = config.liveRate && ecb && ecb.currency === config.currency ? ecb : null
+      // Today's total including what this session added since its last finished turn.
+      const day = localDay(now)
+      const cost = usage.cost?.usd
+      const today =
+        typeof cost === 'number' && typeof usage.startedAt === 'number'
+          ? addToDay(dayLog, day, String(usage.startedAt), cost, localDay(usage.startedAt) === day)
+          : dayLog
 
       const segs: Segment[] = segments({
         now,
@@ -504,7 +538,7 @@ export const register: Register = on => {
         rateSource: live ? `ECB ${live.date}` : undefined,
         costWarn: config.costWarn,
         costAlert: config.costAlert,
-        todayUsd: dayTotal(dayLog, localDay(now)),
+        todayUsd: dayTotal(today, day),
       }).filter(s => {
         const g = groupOf(s.key)
         return g === null || !config.hidden.includes(g)

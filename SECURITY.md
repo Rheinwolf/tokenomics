@@ -37,10 +37,10 @@ Display glitches, wrong numbers or translation mistakes are normal bugs: please 
 
 What Tokenomics does and does not do, so you can check it yourself in `hooks/`:
 
-- **No network access by default.** No telemetry. The only request is opt-in: the public daily ECB reference rates (`ecb.europa.eu`), at most once per day, without any data about you.
-- **One program, read-only.** It runs only `git`, with three fixed read-only commands (`rev-parse`, `status`, `diff --numstat`), locally in the project folder, with a 5-second timeout. With *No* to project + git in `/tokenomics-setup` and the changes pane closed, it runs none.
+- **No network access by default.** No telemetry. The only request is opt-in: the public daily ECB reference rates (`ecb.europa.eu`), at most once per day (a failed download counts too), without any data about you.
+- **One program, read-only.** It runs only `git`, with three fixed read-only commands (`rev-parse`, `status`, `diff --numstat`), locally in the project folder, with a 5-second timeout. They switch off git's file-system monitor, external diff programs and text converters, so a repository's own git configuration cannot make them start another program. With *No* to project + git in `/tokenomics-setup` and the changes pane closed, it runs none.
 - **Minimal reading.** Session figures from Claude Code's plugin interface; your recent chat messages only during `/tokenomics-setup`, to guess your language, never stored or sent.
-- **Minimal storage.** Only your setup choices, today's session costs (one number per session, replaced the next day) and which limit periods were already announced, in Claude Code's local plugin store.
+- **Minimal storage.** Only your setup choices, today's session costs (two numbers per session, kept until the day after) and which limit periods were already announced, in Claude Code's local plugin store.
 - **No dependencies.** No packages from npm or anywhere else; all code is in this repository.
 
 See the **Privacy** section of the [README](README.md) for the full list.

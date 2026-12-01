@@ -2,12 +2,12 @@
 
 # Tokenomics
 
-**Version 0.23.0** · MIT license · [Wiki](https://github.com/Rheinwolf/tokenomics/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Accessibility](ACCESSIBILITY.md)
+**Version 0.24.0** · MIT license · [Wiki](https://github.com/Rheinwolf/tokenomics/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Accessibility](ACCESSIBILITY.md)
 
 *Token + economics:* a calm, readable bar above the prompt in Claude Code (desktop app and terminal) that shows what the current session costs and how much of your limits it uses:
 
 ```
-Tokenomics 0.23.0  ·  1h30m  ·  API value this session: $4.37 · covered by subscription  ·  5h limit 41% · resets in 1h59m  ·  7d limit 17% · resets in 3d11h  ·  context 38%  ·  Opus 5.5  ·  LottoLabor · main ✗
+Tokenomics 0.24.0  ·  1h30m  ·  API value this session: $4.37 · covered by subscription  ·  5h limit 41% · resets in 1h59m  ·  7d limit 17% · resets in 3d11h  ·  context 38%  ·  Opus 5.5  ·  LottoLabor · main ✗
 ```
 
 <!-- Screenshot: docs/screenshot.png -->
@@ -24,7 +24,7 @@ Tokenomics 0.23.0  ·  1h30m  ·  API value this session: $4.37 · covered by su
 | Project · branch · uncommitted | `LottoLabor · main ✗` | project root + git |
 | Lines | `+120 / −30 lines` | uncommitted git diff vs `HEAD`; per file in the [changes pane](#changes-pane) |
 | Cost per line | `$0.02 / line` | session cost ÷ changed lines |
-| Today | `today $12.40` | all sessions today on this computer, once there is more than one |
+| Today | `today $12.40` | what all sessions on this computer added today; shown when it differs from this session's cost |
 | Duration | `1h30m` | session start time |
 
 Any value the app does not provide is simply left out. Nothing is guessed.
@@ -161,7 +161,7 @@ Your choices are saved and apply to every session. Until you run the setup, ever
 
 **Tokenomics sends nothing about you anywhere** and has no telemetry. By default it makes **no network requests at all**; everything stays on your computer.
 
-The one exception is **opt-in**: if you choose *Daily ECB rate* in `/tokenomics-setup`, Tokenomics downloads the European Central Bank's public reference rates once per day from `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`. It is a plain download of a public file: no account, no key, no data about you in the request (the ECB's server sees your IP address, as with any website). The result is cached for the day in Claude Code's local plugin store. With a fixed rate or USD only, no request is ever made. If a value is missing or a call fails, that segment is hidden and the app is never disturbed.
+The one exception is **opt-in**: if you choose *Daily ECB rate* in `/tokenomics-setup`, Tokenomics downloads the European Central Bank's public reference rates at most once per day from `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`. It is a plain download of a public file: no account, no key, no data about you in the request (the ECB's server sees your IP address, as with any website). The result is cached for the day in Claude Code's local plugin store. A download that fails (no internet, or a currency the ECB does not list) counts as that day's request too; the next try is the following day, or when you run `/tokenomics-setup` again. With a fixed rate or USD only, no request is ever made. If a value is missing or a call fails, that segment is hidden and the app is never disturbed.
 
 ### What it reads
 
@@ -170,7 +170,7 @@ The one exception is **opt-in**: if you choose *Daily ECB rate* in `/tokenomics-
 | Session cost, 5h/7d limits, context fill, start time | the bar's figures | `$.session.usage()`, local to Claude Code |
 | Model name | the model segment | `$.session.model()` |
 | Project folder | its name for the project segment | `$.session.root()` |
-| Git branch and uncommitted changes | the `project · branch ✗` segment and `+/− lines` | three read-only git commands run locally in the project folder: `git rev-parse --abbrev-ref HEAD`, `git status --porcelain`, `git diff --numstat HEAD` |
+| Git branch and uncommitted changes | the `project · branch ✗` segment and `+/− lines` | three read-only git commands run locally in the project folder, listed below |
 | Your last chat messages (text only) | **only during `/tokenomics-setup`**, to guess your language for the pre-selected option; counted locally, never stored or sent | `$.session.messages()` |
 
 ### Programs it runs
@@ -180,8 +180,10 @@ Tokenomics starts exactly one program: **`git`**, and only these three read-only
 | Command | Why |
 |---|---|
 | `git rev-parse --abbrev-ref HEAD` | the name of the current branch (e.g. `main`) |
-| `git status --porcelain` | whether there are uncommitted changes (the `✗`) |
-| `git diff --numstat HEAD` | how many lines were added and removed, per file (`+120 / −30 lines` and the changes pane) |
+| `git status --porcelain --untracked-files=all` | whether there are uncommitted changes (the `✗`), and the new files for the changes pane |
+| `git diff --numstat --no-ext-diff --no-textconv HEAD` | how many lines were added and removed, per file (`+120 / −30 lines` and the changes pane) |
+
+Each one starts with `git -c core.quotePath=false -c core.fsmonitor=false`. The first setting makes git print file names with umlauts and other non-English letters as they are. The second, together with `--no-ext-diff` and `--no-textconv`, stops git from starting helper programs that a repository's own git configuration could name.
 
 - They run in the project folder of the current session, at session start and after each turn, with a 5-second timeout.
 - They only read. They change nothing, contact no server (no `fetch`, `pull` or `push`) and their output is used only to draw the bar.
@@ -190,7 +192,7 @@ Tokenomics starts exactly one program: **`git`**, and only these three read-only
 
 ### What it stores
 
-Only your setup choices (language, which items show, compact switch, cost warning, limit notice, currency and rate, whether the changes pane is open), today's session costs for the daily total (one number per session, replaced the next day), which limit periods were already announced, and, if you opted in, the day's ECB rate for your currency, in Claude Code's local plugin store (`$.store`).
+Only your setup choices (language, which items show, compact switch, cost warning, limit notice, currency and rate, whether the changes pane is open), today's session costs for the daily total (two numbers per session: what it added today and its total so far; kept until the day after), which limit periods were already announced, and, if you opted in, the day's ECB rate for your currency, in Claude Code's local plugin store (`$.store`).
 
 ### What each hook does
 
