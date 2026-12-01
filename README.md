@@ -2,12 +2,12 @@
 
 # Tokenomics
 
-**Version 0.7.1** · MIT license · [Wiki](https://github.com/Rheinwolf/tokenomics/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Accessibility](ACCESSIBILITY.md)
+**Version 0.7.2** · MIT license · [Wiki](https://github.com/Rheinwolf/tokenomics/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Accessibility](ACCESSIBILITY.md)
 
 *Token + economics:* a calm, readable bar above the prompt in Claude Code (desktop app and terminal) that shows what the current session costs and how much of your limits it uses:
 
 ```
-Tokenomics 0.7.1  ·  1h30m  ·  API value this session: $4.37 · covered by subscription  ·  5h limit 41% · resets in 1h59m  ·  7d limit 17% · resets in 3d11h  ·  context 38%  ·  Opus 5.5  ·  LottoLabor · main ✗
+Tokenomics 0.7.2  ·  1h30m  ·  API value this session: $4.37 · covered by subscription  ·  5h limit 41% · resets in 1h59m  ·  7d limit 17% · resets in 3d11h  ·  context 38%  ·  Opus 5.5  ·  LottoLabor · main ✗
 ```
 
 <!-- Screenshot: docs/screenshot.png -->
@@ -21,6 +21,7 @@ Tokenomics 0.7.1  ·  1h30m  ·  API value this session: $4.37 · covered by sub
 | 7-day limit + reset | `7d limit 17% · resets in 3d11h` | `rateLimits` (subscription only) |
 | Context fill | `context 38%` | `context.percent` |
 | Model | `Opus 5.5` | `$.session.model()` |
+| Fable weekly limit | `Fable 5.2 · 7d limit 42% · resets in 3d11h` | behind the model name, only while Fable is the model; opt-in, from Anthropic's usage answer (see [Privacy](#privacy)) |
 | Project · branch · uncommitted | `LottoLabor · main ✗` | project root + git |
 | Lines | `+120 / −30 lines` | uncommitted git diff vs `HEAD`; per file in the [changes pane](#changes-pane) |
 | Cost per line | `$0.02 / line` | session cost ÷ changed lines |
@@ -32,7 +33,7 @@ Any value the app does not provide is simply left out. Nothing is guessed.
 ### Traffic light
 Colour is never the only signal — a symbol is added too:
 
-Limits (5h / 7d) and context use the same traffic light:
+Limits (5h / 7d, and the Fable weekly limit behind the model name) and context use the same traffic light:
 
 - up to 50 %: green
 - up to 75 %: yellow + `△`
@@ -136,9 +137,10 @@ A short guided setup opens in Claude's own question dialog and asks, one step at
 
    The cost figure always shows.
 2. **Cost warning**: the cost turns yellow `△` and red `▲` at two amounts in USD. Suggested `$10 / $25`, *No warning*, or type your own (e.g. `5/20`).
-3. **Limit notice**: a short notice when a 5h or 7d limit goes above 75 %, once per limit and reset period. Only asked if limits are shown.
-4. **Second currency** (optional): e.g. EUR, GBP, CHF or any code you type
-5. **Rate** for that currency: either a **fixed rate** you type (e.g. `0.92`), or, opt-in, the **daily reference rate of the European Central Bank** (one request per day to ecb.europa.eu, see [Privacy](#privacy)). The rate or `ECB <date>` is shown next to the converted value.
+3. **Limit notice**: a short notice when a 5h, 7d or Fable weekly limit goes above 75 %, once per limit and reset period. Only asked if limits are shown.
+4. **Fable weekly limit** (opt-in): shows `7d limit 42%` behind the model name while you use Fable. Needs a small request to Anthropic, see [Privacy](#privacy). Only asked if limits and model are shown; only an explicit *Yes* switches it on.
+5. **Second currency** (optional): e.g. EUR, GBP, CHF or any code you type
+6. **Rate** for that currency: either a **fixed rate** you type (e.g. `0.92`), or, opt-in, the **daily reference rate of the European Central Bank** (one request per day to ecb.europa.eu, see [Privacy](#privacy)). The rate or `ECB <date>` is shown next to the converted value.
 
 Your choices are saved and apply to every session. Until you run the setup, everything is visible and only USD is shown.
 
@@ -161,7 +163,9 @@ Your choices are saved and apply to every session. Until you run the setup, ever
 
 **Tokenomics sends nothing about you anywhere** and has no telemetry. By default it makes **no network requests at all**; everything stays on your computer.
 
-The one exception is **opt-in**: if you choose *Daily ECB rate* in `/tokenomics-setup`, Tokenomics downloads the European Central Bank's public reference rates at most once per day from `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`. It is a plain download of a public file: no account, no key, no data about you in the request (the ECB's server sees your IP address, as with any website). The result is cached for the day in Claude Code's local plugin store. A download that fails (no internet, or a currency the ECB does not list) counts as that day's request too; the next try is the following day, or when you run `/tokenomics-setup` again. With a fixed rate or USD only, no request is ever made. If a value is missing or a call fails, that segment is hidden and the app is never disturbed.
+There are two exceptions, both **opt-in**. The first: if you choose *Daily ECB rate* in `/tokenomics-setup`, Tokenomics downloads the European Central Bank's public reference rates at most once per day from `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`. It is a plain download of a public file: no account, no key, no data about you in the request (the ECB's server sees your IP address, as with any website). The result is cached for the day in Claude Code's local plugin store. A download that fails (no internet, or a currency the ECB does not list) counts as that day's request too; the next try is the following day, or when you run `/tokenomics-setup` again. With a fixed rate or USD only, no request is ever made. If a value is missing or a call fails, that segment is hidden and the app is never disturbed.
+
+**Second exception, also opt-in:** if you choose *Yes* to the **Fable weekly limit** in `/tokenomics-setup`, Tokenomics asks Anthropic for it, because Claude Code does not pass this limit to plugins. It is the same read-only request Claude Code makes for `/usage`: `GET https://api.anthropic.com/api/oauth/usage?skip_spend=1`. Claude Code adds your login to the request itself; Tokenomics only holds an opaque handle (`$.session.authorize()`) and never sees your token. The request carries nothing about your work, and only the Fable row of the answer is kept. A request is made only while Fable is the model and the model is shown (limits and model switched on, not in compact mode), only on a Claude subscription (where Claude Code reports the 5h/7d limits) with a bearer login, and only after a finished turn, at session start or when you finish `/tokenomics-setup` with *Yes* (if the timer allows), never while you are idle. All sessions share one 5-minute timer, so there is at most about one request every 5 minutes; a failed request is not repeated sooner. Switching it off in one session stops it in all of them, and an answer that arrives after you switched it off is thrown away. With `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` set, Claude Code refuses the request.
 
 ### What it reads
 
@@ -169,6 +173,7 @@ The one exception is **opt-in**: if you choose *Daily ECB rate* in `/tokenomics-
 |---|---|---|
 | Session cost, 5h/7d limits, context fill, start time | the bar's figures | `$.session.usage()`, local to Claude Code |
 | Model name | the model segment | `$.session.model()` |
+| Fable weekly limit (opt-in) | `7d limit 42%` behind the model name | Anthropic's usage answer (`limits`, the `weekly_scoped` row for Fable), see above |
 | Project folder | its name for the project segment | `$.session.root()` |
 | Git branch and uncommitted changes | the `project · branch ✗` segment and `+/− lines` | three read-only git commands run locally in the project folder, listed below |
 | Your last chat messages (text only) | **only during `/tokenomics-setup`**, to guess your language for the pre-selected option; counted locally, never stored or sent | `$.session.messages()` |
@@ -192,16 +197,16 @@ Each one starts with `git -c core.quotePath=false -c core.fsmonitor=false`. The 
 
 ### What it stores
 
-Only your setup choices (language, which items show, compact switch, cost warning, limit notice, currency and rate, whether the changes pane is open), today's session costs for the daily total (two numbers per session: what it added today and its total so far; kept until the day after), which limit periods were already announced, and, if you opted in, the day's ECB rate for your currency, in Claude Code's local plugin store (`$.store`).
+Only your setup choices (language, which items show, compact switch, cost warning, limit notice, currency and rate, whether the changes pane is open, Fable weekly limit on or off), today's session costs for the daily total (two numbers per session: what it added today and its total so far; kept until the day after), which limit periods were already announced, and, if you opted in, the day's ECB rate for your currency and the last Fable weekly reading (percent and reset time); once you have opted in, also the time of the last Fable request with a random claim id (the shared 5-minute timer), deleted when you switch it off. All in Claude Code's local plugin store (`$.store`).
 
 ### What each hook does
 
 | Hook | What it does |
 |---|---|
-| `session.start` | registers the five `/tokenomics…` commands, loads your saved setup, reads the git info, fetches the daily ECB rate if you opted in, reopens the changes pane if it was open |
+| `session.start` | registers the five `/tokenomics…` commands, loads your saved setup, reads the git info, fetches the daily ECB rate if you opted in, loads the last Fable weekly reading and, if you opted in and it is due, asks for a new one, reopens the changes pane if it was open |
 | `command.run` | answers the five `/tokenomics…` commands only; it does not touch any other command |
 | `session.measure` | redraws the bar when cost, limits or context change |
-| `turn.complete` | refreshes the git info (and, if opted in, the day's ECB rate) after each turn and redraws the bar |
+| `turn.complete` | refreshes the git info (and, if opted in, the day's ECB rate and, at most every 5 minutes while Fable is the model, the Fable weekly limit) after each turn and redraws the bar |
 | `ui.render` (`AbovePrompt`) | draws the bar above the prompt |
 | `ui.render` (`Pane`) | draws the changes pane (`/tokenomics-changes`) |
 

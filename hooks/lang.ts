@@ -25,6 +25,8 @@ export type Strings = {
   s6: string // limit notice question
   costWarn: string // summary label
   alerts: string // summary label
+  s7: string // Fable weekly limit question (opt-in, one request to Anthropic)
+  fableLimit: string // summary label
   names: Record<'cost' | Item, string>
 }
 
@@ -75,6 +77,8 @@ const EN: Strings = {
   s6: "Show a short notice when a usage limit goes above 75 %? Once per limit and reset period, so you notice it even without looking at the bar.",
   costWarn: "Cost warning",
   alerts: "Limit notice",
+  s7: "Show your Fable weekly limit behind the model name? E.g. \"Fable 5.2 · 7d limit 42%\", only while you use Fable. Opt-in: Claude Code does not pass this limit to plugins, so Tokenomics asks Anthropic for it, the same figures /usage shows. At most about one request every 5 minutes, only while Fable is the model, with your Claude login (Tokenomics never sees your token). Nothing about your work is sent.",
+  fableLimit: "Fable limit",
   names: { cost: 'cost', limits: 'limits', context: 'context', model: 'model', repo: 'project + git', duration: 'session time', resets: 'reset times', lines: 'changed lines', today: "today's total", perline: "cost per line" },
 }
 
@@ -115,6 +119,8 @@ const DE: Strings = {
   s6: "Kurzen Hinweis zeigen, wenn ein Kontingent über 75 % steigt? Einmal pro Kontingent und Zeitraum, damit du es auch ohne Blick auf die Leiste merkst.",
   costWarn: "Kostenwarnung",
   alerts: "Limit-Hinweis",
+  s7: "Dein Fable-Wochenlimit hinter dem Modell anzeigen? Z. B. „Fable 5.2 · 7d limit 42%“, nur solange du Fable nutzt. Freiwillig: Claude Code gibt dieses Limit nicht an Plugins weiter, deshalb fragt Tokenomics es bei Anthropic ab, dieselben Zahlen wie /usage. Höchstens etwa eine Anfrage alle 5 Minuten, nur solange Fable das Modell ist, mit deiner Claude-Anmeldung (Tokenomics sieht dein Token nie). Nichts über deine Arbeit wird gesendet.",
+  fableLimit: "Fable-Limit",
   names: { cost: 'Kosten', limits: 'Kontingente', context: 'Kontext', model: 'Modell', repo: 'Projekt + Git', duration: 'Sitzungsdauer', resets: 'Reset-Zeiten', lines: 'geänderte Zeilen', today: "Tagessumme", perline: "Kosten pro Zeile" },
 }
 
@@ -155,6 +161,8 @@ const FR: Strings = {
   s6: "Afficher une courte notification quand un quota dépasse 75 % ? Une fois par quota et par période, pour le remarquer même sans regarder la barre.",
   costWarn: "Alerte coût",
   alerts: "Avis quota",
+  s7: "Afficher votre limite hebdomadaire Fable après le nom du modèle ? Par ex. « Fable 5.2 · 7d limit 42% », seulement quand vous utilisez Fable. Facultatif : Claude Code ne transmet pas cette limite aux plugins, Tokenomics la demande donc à Anthropic, les mêmes chiffres que /usage. Au plus environ une requête toutes les 5 minutes, seulement quand Fable est le modèle, avec votre connexion Claude (Tokenomics ne voit jamais votre jeton). Rien sur votre travail n’est envoyé.",
+  fableLimit: "Limite Fable",
   names: { cost: 'coût', limits: 'limites', context: 'contexte', model: 'modèle', repo: 'projet + git', duration: 'durée', resets: 'réinitialisations', lines: 'lignes modifiées', today: "total du jour", perline: "coût par ligne" },
 }
 
@@ -195,6 +203,8 @@ const ES: Strings = {
   s6: "¿Mostrar un aviso breve cuando un límite supere el 75 %? Una vez por límite y periodo, para notarlo sin mirar la barra.",
   costWarn: "Aviso coste",
   alerts: "Aviso límite",
+  s7: "¿Mostrar tu límite semanal de Fable tras el nombre del modelo? P. ej. «Fable 5.2 · 7d limit 42%», solo mientras usas Fable. Opcional: Claude Code no pasa este límite a los plugins, así que Tokenomics lo pide a Anthropic, las mismas cifras que /usage. Como mucho, aproximadamente una petición cada 5 minutos, solo mientras Fable es el modelo, con tu inicio de sesión de Claude (Tokenomics nunca ve tu token). No se envía nada sobre tu trabajo.",
+  fableLimit: "Límite Fable",
   names: { cost: 'coste', limits: 'límites', context: 'contexto', model: 'modelo', repo: 'proyecto + git', duration: 'duración', resets: 'reinicios', lines: 'líneas cambiadas', today: "total del día", perline: "coste por línea" },
 }
 
@@ -235,6 +245,8 @@ const IT: Strings = {
   s6: "Mostrare un breve avviso quando un limite supera il 75 %? Una volta per limite e periodo, così lo noti anche senza guardare la barra.",
   costWarn: "Avviso costo",
   alerts: "Avviso limite",
+  s7: "Mostrare il tuo limite settimanale Fable dopo il nome del modello? Es. «Fable 5.2 · 7d limit 42%», solo mentre usi Fable. Facoltativo: Claude Code non passa questo limite ai plugin, quindi Tokenomics lo chiede ad Anthropic, gli stessi numeri di /usage. Al massimo circa una richiesta ogni 5 minuti, solo mentre Fable è il modello, con il tuo accesso Claude (Tokenomics non vede mai il tuo token). Non viene inviato nulla sul tuo lavoro.",
+  fableLimit: "Limite Fable",
   names: { cost: 'costo', limits: 'limiti', context: 'contesto', model: 'modello', repo: 'progetto + git', duration: 'durata', resets: 'azzeramenti', lines: 'righe modificate', today: "totale del giorno", perline: "costo per riga" },
 }
 
@@ -275,6 +287,8 @@ const PL: Strings = {
   s6: "Pokazać krótkie powiadomienie, gdy limit przekroczy 75 %? Raz na limit i okres, żeby było to widać bez patrzenia na pasek.",
   costWarn: "Ostrzeżenie",
   alerts: "Powiadomienie",
+  s7: "Pokazać tygodniowy limit Fable za nazwą modelu? Np. „Fable 5.2 · 7d limit 42%”, tylko gdy używasz Fable. Opcjonalnie: Claude Code nie przekazuje tego limitu wtyczkom, więc Tokenomics pyta o niego Anthropic, te same liczby co /usage. Najwyżej około jednego zapytania co 5 minut, tylko gdy Fable jest modelem, z Twoim logowaniem do Claude (Tokenomics nigdy nie widzi Twojego tokenu). Nic o Twojej pracy nie jest wysyłane.",
+  fableLimit: "Limit Fable",
   names: { cost: 'koszt', limits: 'limity', context: 'kontekst', model: 'model', repo: 'projekt + git', duration: 'czas sesji', resets: 'czas resetu', lines: 'zmienione linie', today: "suma dnia", perline: "koszt na linię" },
 }
 
@@ -315,6 +329,8 @@ const NL: Strings = {
   s6: "Korte melding tonen als een limiet boven 75 % komt? Eén keer per limiet en periode, zodat je het merkt zonder naar de balk te kijken.",
   costWarn: "Kostenalarm",
   alerts: "Limietmelding",
+  s7: "Je wekelijkse Fable-limiet achter de modelnaam tonen? Bijv. \"Fable 5.2 · 7d limit 42%\", alleen zolang je Fable gebruikt. Optioneel: Claude Code geeft deze limiet niet door aan plugins, dus vraagt Tokenomics hem op bij Anthropic, dezelfde cijfers als /usage. Hooguit ongeveer één verzoek per 5 minuten, alleen zolang Fable het model is, met je Claude-login (Tokenomics ziet je token nooit). Er wordt niets over je werk verstuurd.",
+  fableLimit: "Fable-limiet",
   names: { cost: 'kosten', limits: 'limieten', context: 'context', model: 'model', repo: 'project + git', duration: 'sessieduur', resets: 'resettijden', lines: 'gewijzigde regels', today: "dagtotaal", perline: "kosten per regel" },
 }
 
@@ -355,6 +371,8 @@ const PT: Strings = {
   s6: "Mostrar um aviso curto quando um limite passar de 75 %? Uma vez por limite e período, para notar sem olhar a barra.",
   costWarn: "Aviso custo",
   alerts: "Aviso limite",
+  s7: "Mostrar seu limite semanal do Fable após o nome do modelo? Ex.: \"Fable 5.2 · 7d limit 42%\", só enquanto você usa o Fable. Opcional: o Claude Code não repassa esse limite aos plugins, então o Tokenomics o pede à Anthropic, os mesmos números do /usage. No máximo cerca de uma requisição a cada 5 minutos, só enquanto o Fable é o modelo, com seu login do Claude (o Tokenomics nunca vê seu token). Nada sobre seu trabalho é enviado.",
+  fableLimit: "Limite Fable",
   names: { cost: 'custo', limits: 'limites', context: 'contexto', model: 'modelo', repo: 'projeto + git', duration: 'duração', resets: 'reinícios', lines: 'linhas alteradas', today: "total do dia", perline: "custo por linha" },
 }
 

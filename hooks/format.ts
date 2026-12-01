@@ -36,7 +36,14 @@ export type Input = {
   costAlert?: number | null
   /** What all sessions on this computer added today, in USD. Shown when it differs from this session's cost. */
   todayUsd?: number
+  /** The Fable weekly limit (opt-in), shown behind the model name while the model is Fable. */
+  fableWeek?: FableWeek | null
+  /** false hides every limit, the Fable weekly limit included (default: shown). */
+  limits?: boolean
 }
+
+/** The Fable weekly window, as Anthropic's usage answer reports it. */
+export type FableWeek = { percentUsed: number; resetsAt?: string }
 
 /** "1h59m", "3d11h", "42m", "<1m". */
 export function duration(ms: number): string {
@@ -83,10 +90,13 @@ export function modelName(id: string): string {
 }
 
 const LIMIT_LABEL: Record<string, string> = { five_hour: '5h', seven_day: '7d' }
+/** Limits the notice knows; the Fable weekly window is not in rateLimits, it comes from the opt-in usage request. */
+export const FABLE_KIND = 'fable_week'
+const NOTICE_LABEL: Record<string, string> = { ...LIMIT_LABEL, [FABLE_KIND]: 'Fable 7d' }
 
 export function segments(i: Input): Segment[] {
   const out: Segment[] = []
-  const subscription = i.rateLimits.some(l => l.kind === 'five_hour' || l.kind === 'seven_day')
+  const subscription = onSubscription(i.rateLimits)
   const full = i.detail === 'full'
   const compact = i.detail === 'compact'
 
@@ -128,7 +138,21 @@ export function segments(i: Input): Segment[] {
 
   if (compact) return out
 
-  if (i.model) out.push({ key: 'model', text: modelName(i.model), level: 'ok' })
+  if (i.model) {
+    // "Fable 5.2 · 7d limit 42%": only while Fable is the model, on a subscription, with a current reading.
+    const week = isFable(i.model) && subscription && i.limits !== false ? currentFableWeek(i.fableWeek, i.now) : null
+    if (week) {
+      const level = limitLevel(week.percentUsed)
+      let text = `${modelName(i.model)} · ${mark(level)}7d limit ${Math.round(week.percentUsed)}%`
+      if (week.resetsAt && i.resets !== false) {
+        const d = duration(Date.parse(week.resetsAt) - i.now)
+        if (d) text += ` · resets in ${d}`
+      }
+      out.push({ key: 'model', text, level, hint: 'Fable weekly limit, as /usage shows it' })
+    } else {
+      out.push({ key: 'model', text: modelName(i.model), level: 'ok' })
+    }
+  }
 
   if (i.project) {
     let text = i.project
@@ -328,6 +352,61 @@ export function dayTotal(log: DayLog | null, day: string): number | undefined {
   return Object.values(amounts(log.sessions)).reduce((a, b) => a + b, 0)
 }
 
+/** On a Claude subscription Claude Code reports the 5-hour and 7-day limits; on API billing none. */
+export function onSubscription(limits: readonly Limit[]): boolean {
+  return limits.some(l => l.kind === 'five_hour' || l.kind === 'seven_day')
+}
+
+/** A Fable model id, e.g. "claude-fable-5-2" or "claude-fable-5-2[1m]". */
+export function isFable(model: string | undefined): boolean {
+  return typeof model === 'string' && /(^|[^a-z])fable([^a-z]|$)/i.test(model)
+}
+
+/**
+ * The Fable weekly window from Anthropic's usage answer (what /usage shows): the row of
+ * `limits` with kind "weekly_scoped" whose model is Fable. Percent 0 to 100, reset time
+ * ISO 8601. 'none' when the answer is readable but has no such row (the account has no Fable
+ * weekly limit); null when it cannot be read, so the last reading stays.
+ */
+export function parseFableUsage(text: unknown): FableWeek | 'none' | null {
+  if (typeof text !== 'string' || !text.trim()) return null
+  let body: unknown
+  try {
+    body = JSON.parse(text)
+  } catch {
+    return null
+  }
+  const limits = body && typeof body === 'object' ? (body as { limits?: unknown }).limits : undefined
+  if (!Array.isArray(limits)) return null
+  for (const row of limits) {
+    if (!row || typeof row !== 'object') continue
+    const r = row as { kind?: unknown; percent?: unknown; resets_at?: unknown; scope?: { model?: { display_name?: unknown } } }
+    const name = r.scope && typeof r.scope === 'object' ? r.scope.model?.display_name : undefined
+    if (r.kind !== 'weekly_scoped' || typeof name !== 'string' || !/^fable\b/i.test(name.trim())) continue
+    if (typeof r.percent !== 'number' || !Number.isFinite(r.percent) || r.percent < 0) return null
+    const week: FableWeek = { percentUsed: Math.min(Math.round(r.percent * 10) / 10, 100) }
+    if (typeof r.resets_at === 'string' && Number.isFinite(Date.parse(r.resets_at))) week.resetsAt = new Date(Date.parse(r.resets_at)).toISOString()
+    return week
+  }
+  return 'none'
+}
+
+/** A stored reading, or null when it is unusable or its week has already reset. */
+export function currentFableWeek(raw: unknown, now: number): FableWeek | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Partial<FableWeek>
+  if (typeof r.percentUsed !== 'number' || !Number.isFinite(r.percentUsed) || r.percentUsed < 0) return null
+  const week: FableWeek = { percentUsed: r.percentUsed }
+  if (typeof r.resetsAt === 'string') {
+    const at = Date.parse(r.resetsAt)
+    if (Number.isFinite(at)) {
+      if (at <= now) return null // the week is over: wait for the next reading
+      week.resetsAt = r.resetsAt
+    }
+  }
+  return week
+}
+
 /** The same reset time, allowing for a reported time that moves by a few minutes. */
 function samePeriod(a: string | undefined, b: string): boolean {
   if (a === undefined) return false
@@ -344,7 +423,7 @@ export function limitAlerts(limits: readonly Limit[], seen: Record<string, strin
   const next = { ...seen }
   const alerts: Limit[] = []
   for (const l of limits) {
-    if (!LIMIT_LABEL[l.kind] || !Number.isFinite(l.percentUsed) || l.percentUsed <= threshold) continue
+    if (!NOTICE_LABEL[l.kind] || !Number.isFinite(l.percentUsed) || l.percentUsed <= threshold) continue
     const period = l.resetsAt ?? 'unknown'
     if (samePeriod(next[l.kind], period)) continue
     next[l.kind] = period
@@ -355,7 +434,7 @@ export function limitAlerts(limits: readonly Limit[], seen: Record<string, strin
 
 /** "▲ 5h limit 78% · resets in 1h20m" for the notice. */
 export function limitNotice(l: Limit, now: number): string {
-  let text = `▲ ${LIMIT_LABEL[l.kind] ?? l.kind} limit ${Math.round(l.percentUsed)}%`
+  let text = `▲ ${NOTICE_LABEL[l.kind] ?? l.kind} limit ${Math.round(l.percentUsed)}%`
   const d = l.resetsAt ? duration(Date.parse(l.resetsAt) - now) : ''
   if (d) text += ` · resets in ${d}`
   return text
