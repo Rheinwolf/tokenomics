@@ -8,7 +8,7 @@ const show = (name: string, s: ReturnType<typeof segments>) =>
 
 // Subscription
 const sub = segments({
-  now, startedAt: now - 90 * 60000, costUsd: 4.371, detail: 'normal',
+  now, startedAt: now - 90 * 60000, costUsd: 4.371, detail: 'full',
   rateLimits: [
     { kind: 'five_hour', percentUsed: 41, resetsAt: '2026-11-26T13:59:30Z' },
     { kind: 'seven_day', percentUsed: 17, resetsAt: '2026-11-29T23:00:30Z' },
@@ -43,7 +43,7 @@ assert.equal(warn[1].level, 'alert')
 const empty = segments({ now, detail: 'full', rateLimits: [] })
 show('missing everything', empty)
 assert.equal(empty.length, 0)
-const nan = segments({ now, detail: 'normal', costUsd: NaN, contextPercent: undefined, rateLimits: [{ kind: 'five_hour', percentUsed: NaN }] })
+const nan = segments({ now, detail: 'full', costUsd: NaN, contextPercent: undefined, rateLimits: [{ kind: 'five_hour', percentUsed: NaN }] })
 assert.equal(nan.length, 0)
 
 // Windows paths and helpers
@@ -86,7 +86,7 @@ assert.equal(parseEcbRate('<html>error</html>', 'EUR'), null)
 
 const live = segments({ now, costUsd: 10, detail: 'full', rateLimits: [], currency: 'EUR', rate: 0.9524, rateSource: 'ECB 2026-11-26' })
 assert.equal(live[0].text, 'API cost this session: $10.00 (≈ 9.52 EUR · ECB 2026-11-26)')
-const normalLines = segments({ now, detail: 'normal', rateLimits: [], project: 'p', added: 5, removed: 2 })
+const normalLines = segments({ now, detail: 'full', rateLimits: [], project: 'p', added: 5, removed: 2 })
 assert.ok(normalLines.some(s => s.text === '+5 / −2 lines'), 'lines show in normal mode')
 console.log('Changes and ECB checks passed.')
 

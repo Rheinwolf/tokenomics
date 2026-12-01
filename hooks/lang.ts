@@ -9,11 +9,12 @@ export type Strings = {
   s3: string
   s3usd: string // first option of step 3
   s4: (cur: string) => string
-  s4o: [string, string] // skip, type it
+  s4skip: string // option: no second currency after all
   s4live: string // option: fetch the daily ECB rate (opt-in, one request per day)
   ecbDaily: string // summary: "daily ECB rate"
   done: string
-  detail: string
+  rate: string // header of the rate question
+  noRate: (cur: string) => string // setup summary: no ECB rate could be fetched
   shows: string
   currency: string
   usdOnly: string
@@ -58,11 +59,12 @@ const EN: Strings = {
   s3usd: 'USD only',
   s4: cur =>
     `Rate for ${cur}: fetch the daily reference rate of the European Central Bank (opt-in: one small internet request per day to ecb.europa.eu, nothing about you is sent), or type a fixed rate under Other (e.g. 0.92).`,
-  s4o: ['Skip, USD only', 'I will type it under Other'],
+  s4skip: 'Skip, USD only',
   s4live: 'Daily ECB rate (internet)',
   ecbDaily: 'daily ECB rate',
   done: 'Tokenomics is set up.',
-  detail: 'Detail',
+  rate: 'Rate',
+  noRate: cur => `No ECB rate for ${cur} right now (not in the ECB list, or no internet). Only USD shows until there is one; Tokenomics tries again tomorrow.`,
   shows: 'Shows',
   currency: 'Currency',
   usdOnly: 'USD only',
@@ -97,11 +99,12 @@ const DE: Strings = {
   s3usd: 'Nur USD',
   s4: cur =>
     `Kurs für ${cur}: täglich den Referenzkurs der Europäischen Zentralbank holen (freiwillig: eine kleine Internet-Anfrage pro Tag an ecb.europa.eu, es wird nichts über dich gesendet), oder unter Other einen festen Kurs eintippen (z. B. 0.92).`,
-  s4o: ['Überspringen, nur USD', 'Ich tippe ihn unter Other ein'],
+  s4skip: 'Überspringen, nur USD',
   s4live: 'Täglicher EZB-Kurs (Internet)',
   ecbDaily: 'täglicher EZB-Kurs',
   done: 'Tokenomics ist eingerichtet.',
-  detail: 'Detailstufe',
+  rate: 'Kurs',
+  noRate: cur => `Für ${cur} gibt es gerade keinen EZB-Kurs (nicht in der EZB-Liste oder kein Internet). Bis dahin erscheint nur USD; Tokenomics versucht es morgen wieder.`,
   shows: 'Zeigt',
   currency: 'Währung',
   usdOnly: 'nur USD',
@@ -136,11 +139,12 @@ const FR: Strings = {
   s3usd: 'USD seulement',
   s4: cur =>
     `Taux pour ${cur} : récupérer chaque jour le taux de référence de la Banque centrale européenne (facultatif : une petite requête Internet par jour vers ecb.europa.eu, rien sur vous n’est envoyé), ou taper un taux fixe sous Other (ex. 0.92).`,
-  s4o: ['Passer, USD seulement', 'Je le tape sous Other'],
+  s4skip: 'Passer, USD seulement',
   s4live: 'Taux BCE quotidien (Internet)',
   ecbDaily: 'taux BCE quotidien',
   done: 'Tokenomics est configuré.',
-  detail: 'Niveau',
+  rate: 'Taux',
+  noRate: cur => `Pas de taux BCE pour ${cur} pour le moment (absent de la liste BCE ou pas d’Internet). Seul l’USD s’affiche d’ici là ; Tokenomics réessaiera demain.`,
   shows: 'Affiche',
   currency: 'Devise',
   usdOnly: 'USD seulement',
@@ -175,11 +179,12 @@ const ES: Strings = {
   s3usd: 'Solo USD',
   s4: cur =>
     `Tipo para ${cur}: obtener cada día el tipo de referencia del Banco Central Europeo (opcional: una pequeña petición a Internet al día a ecb.europa.eu, no se envía nada sobre ti), o escribir un tipo fijo en Other (p. ej. 0.92).`,
-  s4o: ['Omitir, solo USD', 'Lo escribo en Other'],
+  s4skip: 'Omitir, solo USD',
   s4live: 'Tipo diario del BCE (Internet)',
   ecbDaily: 'tipo diario del BCE',
   done: 'Tokenomics está configurado.',
-  detail: 'Nivel',
+  rate: 'Tipo',
+  noRate: cur => `Ahora no hay tipo del BCE para ${cur} (no está en la lista del BCE o no hay Internet). Hasta entonces solo se muestra USD; Tokenomics lo intentará de nuevo mañana.`,
   shows: 'Muestra',
   currency: 'Moneda',
   usdOnly: 'solo USD',
@@ -214,11 +219,12 @@ const IT: Strings = {
   s3usd: 'Solo USD',
   s4: cur =>
     `Cambio per ${cur}: scaricare ogni giorno il tasso di riferimento della Banca centrale europea (facoltativo: una piccola richiesta Internet al giorno a ecb.europa.eu, nulla su di te viene inviato), o scrivere un cambio fisso in Other (es. 0.92).`,
-  s4o: ['Salta, solo USD', 'Lo scrivo in Other'],
+  s4skip: 'Salta, solo USD',
   s4live: 'Cambio BCE giornaliero (Internet)',
   ecbDaily: 'cambio BCE giornaliero',
   done: 'Tokenomics è configurato.',
-  detail: 'Livello',
+  rate: 'Cambio',
+  noRate: cur => `Al momento non c’è un cambio BCE per ${cur} (non è nell’elenco BCE o manca Internet). Fino ad allora compare solo USD; Tokenomics riprova domani.`,
   shows: 'Mostra',
   currency: 'Valuta',
   usdOnly: 'solo USD',
@@ -253,11 +259,12 @@ const PL: Strings = {
   s3usd: 'Tylko USD',
   s4: cur =>
     `Kurs dla ${cur}: codziennie pobierać kurs referencyjny Europejskiego Banku Centralnego (opcjonalnie: jedno małe zapytanie dziennie do ecb.europa.eu, nic o Tobie nie jest wysyłane) albo wpisać stały kurs w Other (np. 4.05).`,
-  s4o: ['Pomiń, tylko USD', 'Wpiszę go w Other'],
+  s4skip: 'Pomiń, tylko USD',
   s4live: 'Dzienny kurs EBC (internet)',
   ecbDaily: 'dzienny kurs EBC',
   done: 'Tokenomics jest skonfigurowany.',
-  detail: 'Poziom',
+  rate: 'Kurs',
+  noRate: cur => `Obecnie brak kursu EBC dla ${cur} (nie ma go na liście EBC albo brak internetu). Do tego czasu widać tylko USD; Tokenomics spróbuje ponownie jutro.`,
   shows: 'Pokazuje',
   currency: 'Waluta',
   usdOnly: 'tylko USD',
@@ -292,11 +299,12 @@ const NL: Strings = {
   s3usd: 'Alleen USD',
   s4: cur =>
     `Koers voor ${cur}: dagelijks de referentiekoers van de Europese Centrale Bank ophalen (optioneel: één klein internetverzoek per dag naar ecb.europa.eu, er wordt niets over jou verstuurd), of typ een vaste koers onder Other (bijv. 0.92).`,
-  s4o: ['Overslaan, alleen USD', 'Ik typ hem onder Other'],
+  s4skip: 'Overslaan, alleen USD',
   s4live: 'Dagelijkse ECB-koers (internet)',
   ecbDaily: 'dagelijkse ECB-koers',
   done: 'Tokenomics is ingesteld.',
-  detail: 'Niveau',
+  rate: 'Koers',
+  noRate: cur => `Er is nu geen ECB-koers voor ${cur} (niet in de ECB-lijst of geen internet). Tot die tijd verschijnt alleen USD; Tokenomics probeert het morgen opnieuw.`,
   shows: 'Toont',
   currency: 'Valuta',
   usdOnly: 'alleen USD',
@@ -331,11 +339,12 @@ const PT: Strings = {
   s3usd: 'Só USD',
   s4: cur =>
     `Taxa para ${cur}: buscar todo dia a taxa de referência do Banco Central Europeu (opcional: uma pequena requisição à internet por dia para ecb.europa.eu, nada sobre você é enviado), ou digitar uma taxa fixa em Other (ex. 0.92).`,
-  s4o: ['Pular, só USD', 'Vou digitar em Other'],
+  s4skip: 'Pular, só USD',
   s4live: 'Taxa diária do BCE (internet)',
   ecbDaily: 'taxa diária do BCE',
   done: 'Tokenomics está configurado.',
-  detail: 'Nível',
+  rate: 'Taxa',
+  noRate: cur => `No momento não há taxa do BCE para ${cur} (não está na lista do BCE ou não há internet). Até lá aparece só USD; Tokenomics tenta de novo amanhã.`,
   shows: 'Mostra',
   currency: 'Moeda',
   usdOnly: 'só USD',

@@ -24,7 +24,7 @@ export type Input = {
   dirty?: boolean
   added?: number
   removed?: number
-  detail: 'compact' | 'normal' | 'full'
+  detail: 'compact' | 'full'
   currency?: string
   rate?: number
   /** Shown instead of "@ rate" in full mode, e.g. "ECB 2026-11-26". */
@@ -34,7 +34,7 @@ export type Input = {
   /** Session cost in USD at which the cost turns yellow △ / red ▲. */
   costWarn?: number | null
   costAlert?: number | null
-  /** Cost of all sessions today on this computer, in USD. Shown when it exceeds this session. */
+  /** What all sessions on this computer added today, in USD. Shown when it differs from this session's cost. */
   todayUsd?: number
 }
 
@@ -137,7 +137,7 @@ export function segments(i: Input): Segment[] {
     out.push({ key: 'repo', text, level: 'ok', hint: i.dirty ? 'Uncommitted changes' : undefined })
   }
 
-  if (!compact && typeof i.added === 'number' && typeof i.removed === 'number' && (i.added || i.removed)) {
+  if (typeof i.added === 'number' && typeof i.removed === 'number' && (i.added || i.removed)) {
     out.push({
       key: 'lines',
       text: `+${i.added} / −${i.removed} lines`,
@@ -152,10 +152,10 @@ export function segments(i: Input): Segment[] {
   }
 
   if (
-    typeof i.todayUsd === 'number' && Number.isFinite(i.todayUsd) &&
-    i.todayUsd > (typeof i.costUsd === 'number' && Number.isFinite(i.costUsd) ? i.costUsd : 0) + 0.005
+    typeof i.todayUsd === 'number' && Number.isFinite(i.todayUsd) && i.todayUsd > 0.005 &&
+    Math.abs(i.todayUsd - (typeof i.costUsd === 'number' && Number.isFinite(i.costUsd) ? i.costUsd : 0)) > 0.005
   ) {
-    out.push({ key: 'today', text: `today ${money(i.todayUsd)}`, level: 'ok', hint: 'All sessions today on this computer' })
+    out.push({ key: 'today', text: `today ${money(i.todayUsd)}`, level: 'ok', hint: 'What all sessions on this computer added today' })
   }
 
   if (typeof i.startedAt === 'number') {
@@ -188,6 +188,43 @@ export function parseNumstat(out: string): { added: number; removed: number } {
 export type ChangedFile = { path: string; added: number; removed: number; isNew: boolean; isBinary: boolean }
 
 /**
+ * Git wraps a path with unusual characters in quotes and writes them as escape codes.
+ * This turns such a path back into plain text; any other path passes through.
+ */
+export function unquotePath(p: string): string {
+  if (p.length < 2 || !p.startsWith('"') || !p.endsWith('"')) return p
+  const bytes: number[] = []
+  const body = p.slice(1, -1)
+  const BS = String.fromCharCode(92)
+  const simple: Record<string, number> = { n: 10, t: 9, r: 13, a: 7, b: 8, f: 12, v: 11, '"': 34 }
+  for (let k = 0; k < body.length; k++) {
+    const c = body[k]
+    if (c !== BS) {
+      for (const b of new TextEncoder().encode(c)) bytes.push(b)
+      continue
+    }
+    const oct = /^[0-7]{3}/.exec(body.slice(k + 1))
+    if (oct) {
+      bytes.push(parseInt(oct[0], 8) & 255)
+      k += 3
+    } else if (body[k + 1] in simple) {
+      bytes.push(simple[body[k + 1]])
+      k += 1
+    } else if (body[k + 1] === BS) {
+      bytes.push(92)
+      k += 1
+    } else {
+      bytes.push(92)
+    }
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(bytes))
+  } catch {
+    return body
+  }
+}
+
+/**
  * Files changed since the last commit, from `git diff --numstat HEAD` (tracked files)
  * and `git status --porcelain` (new, untracked files: lines "?? path").
  */
@@ -195,14 +232,14 @@ export function parseChanges(numstat: string, status: string): ChangedFile[] {
   const files: ChangedFile[] = []
   for (const line of numstat.split(/\r?\n/)) {
     const [a, r, ...rest] = line.split('\t')
-    const path = rest.join('\t')
+    const path = unquotePath(rest.join('\t'))
     if (a === undefined || r === undefined || !path) continue
     const isBinary = a === '-' && r === '-'
     files.push({ path, added: Number(a) || 0, removed: Number(r) || 0, isNew: false, isBinary })
   }
   for (const line of status.split(/\r?\n/)) {
     if (!line.startsWith('?? ')) continue
-    const path = line.slice(3).replace(/^"|"$/g, '')
+    const path = unquotePath(line.slice(3))
     if (path && !files.some(f => f.path === path)) files.push({ path, added: 0, removed: 0, isNew: true, isBinary: false })
   }
   return files.sort((x, y) => y.added + y.removed - (x.added + x.removed) || x.path.localeCompare(y.path))
@@ -243,7 +280,11 @@ export function parseThresholds(s: unknown): { warn: number; alert: number | nul
   return a < b ? { warn: a, alert: b } : null
 }
 
-export type DayLog = { day: string; sessions: Record<string, number> }
+/**
+ * Today's total. `sessions` holds what each session added today, `last` the session's
+ * total cost when it was last seen, so that only the growth since then is added.
+ */
+export type DayLog = { day: string; sessions: Record<string, number>; last?: Record<string, number> }
 
 /** Local calendar day, "2026-11-26". */
 export function localDay(ms: number): string {
@@ -251,20 +292,48 @@ export function localDay(ms: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** Records one session's cost for the day; a new day starts empty. Bad stored data is dropped. */
-export function addToDay(raw: unknown, day: string, session: string, cost: number): DayLog {
-  const r = raw as Partial<DayLog> | null
-  const sessions: Record<string, number> = {}
-  if (r && r.day === day && r.sessions && typeof r.sessions === 'object') {
-    for (const [k, v] of Object.entries(r.sessions)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) sessions[k] = v
+function amounts(o: unknown): Record<string, number> {
+  const out: Record<string, number> = {}
+  if (o && typeof o === 'object') {
+    for (const [k, v] of Object.entries(o)) if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out[k] = v
   }
-  if (Number.isFinite(cost) && cost >= 0) sessions[session] = cost
-  return { day, sessions }
+  return out
+}
+
+/**
+ * Adds what a session cost since it was last seen to the day. `cost` is the session's total
+ * so far. A new day starts empty but remembers yesterday's sessions, so one that runs past
+ * midnight only adds what comes after. A session from an earlier day that was never seen
+ * (`startedToday` false) adds nothing the first time. Bad stored data is dropped.
+ */
+export function addToDay(raw: unknown, day: string, session: string, cost: number, startedToday = true): DayLog {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<DayLog>
+  const before = amounts(r.sessions)
+  const beforeLast = amounts(r.last)
+  const sessions = r.day === day ? before : {}
+  const last: Record<string, number> = {}
+  // Entries stored before 0.7.1 have no `last`; there the stored number was the total.
+  for (const k of Object.keys(before)) last[k] = beforeLast[k] ?? before[k]
+  if (Number.isFinite(cost) && cost >= 0) {
+    const known = last[session]
+    const base = known === undefined ? (startedToday ? 0 : cost) : cost >= known ? known : 0
+    sessions[session] = (sessions[session] ?? 0) + (cost - base)
+    last[session] = cost
+  }
+  return { day, sessions, last }
 }
 
 export function dayTotal(log: DayLog | null, day: string): number | undefined {
   if (!log || log.day !== day) return undefined
-  return Object.values(log.sessions).reduce((a, b) => a + b, 0)
+  return Object.values(amounts(log.sessions)).reduce((a, b) => a + b, 0)
+}
+
+/** The same reset time, allowing for a reported time that moves by a few minutes. */
+function samePeriod(a: string | undefined, b: string): boolean {
+  if (a === undefined) return false
+  if (a === b) return true
+  const d = Math.abs(Date.parse(a) - Date.parse(b))
+  return Number.isFinite(d) && d < 30 * 60000
 }
 
 /**
@@ -277,7 +346,7 @@ export function limitAlerts(limits: readonly Limit[], seen: Record<string, strin
   for (const l of limits) {
     if (!LIMIT_LABEL[l.kind] || !Number.isFinite(l.percentUsed) || l.percentUsed <= threshold) continue
     const period = l.resetsAt ?? 'unknown'
-    if (next[l.kind] === period) continue
+    if (samePeriod(next[l.kind], period)) continue
     next[l.kind] = period
     alerts.push(l)
   }

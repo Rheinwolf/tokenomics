@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.1
+- Fixed: today's total counted a session's whole cost when it ran past midnight or was continued from an earlier day. It now adds only what was spent today, and shows whenever it differs from this session's cost
+- Fixed: with the daily ECB rate on, a failed download (offline, or a currency the ECB does not list) was repeated after every turn. It now counts as that day's one request; the setup tells you when no rate is available
+- Fixed: file names with umlauts or other non-English letters showed as escape codes in the changes pane; new folders now list their files
+- Git commands hardened: file-system monitor, external diff programs and text converters are switched off, so a repository's own git configuration cannot start another program
+- Limit notice no longer repeats when the reported reset time moves by a few seconds
+- `/tokenomics-explain` now covers the cost warning, today's total, cost per line and the limit notice, in all 8 languages
+- Setup: a second currency must be a three-letter code; the rate question's title is translated
+- The "type /tokenomics-setup" hint shows once instead of at every session start
+- A checked-out commit without a branch shows as `detached`
+- GitHub Actions updated to v7
+
 ## 0.7.0
 - Cost warning: the cost turns yellow △ and red ▲ at two amounts you choose in `/tokenomics-setup` (suggested $10 / $25, or type your own like `5/20`)
 - Today's total: `today $12.40` adds up all sessions today on this computer, shown once there is more than one. Stored locally, one number per session, replaced the next day
