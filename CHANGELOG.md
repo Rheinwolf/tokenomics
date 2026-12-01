@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.25.0
+- Fable weekly limit (opt-in): while Fable is the model, the bar shows `Fable 5.2 · 7d limit 42% · resets in 3d11h` behind the model name, in traffic-light colours with △ / ▲. Any other model shows only its name
+- Claude Code does not pass this limit to plugins, so Tokenomics asks Anthropic's usage endpoint for it, the request /usage makes: at most about every 5 minutes (one timer for all sessions), only while Fable is the model on a Claude subscription, with your login added by Claude Code (Tokenomics never sees the token). Off by default; `/tokenomics-setup` asks, and only an explicit *Yes* switches it on
+- The limit notice also covers the Fable weekly limit
+- `/tokenomics-explain` mentions it in all 8 languages
+- Commands now start from the saved choices instead of the copy from when the session started, so they no longer undo a choice made in another session. Open sessions pick up choices made elsewhere at their next turn; the compact switch and the changes pane stay per session
+
 ## 0.24.0
 - Fixed: today's total counted a session's whole cost when it ran past midnight or was continued from an earlier day. It now adds only what was spent today, and shows whenever it differs from this session's cost
 - Fixed: with the daily ECB rate on, a failed download (offline, or a currency the ECB does not list) was repeated after every turn. It now counts as that day's one request; the setup tells you when no rate is available

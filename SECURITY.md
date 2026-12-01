@@ -26,7 +26,7 @@ Only you and the maintainer can see the report. Tokenomics is a hobby project ma
 For example:
 
 - Tokenomics sending any data about you anywhere (it is designed to send nothing)
-- Tokenomics making any network request other than the opt-in daily ECB download, or making it when you did not choose it
+- Tokenomics making any network request other than the opt-in daily ECB download and the opt-in Fable weekly limit request, or making one when you did not choose it
 - Tokenomics running anything other than the three documented read-only git commands
 - Tokenomics reading data beyond what the README lists, or storing it
 - A way to make Tokenomics run code or commands supplied by someone else
@@ -37,10 +37,10 @@ Display glitches, wrong numbers or translation mistakes are normal bugs: please 
 
 What Tokenomics does and does not do, so you can check it yourself in `hooks/`:
 
-- **No network access by default.** No telemetry. The only request is opt-in: the public daily ECB reference rates (`ecb.europa.eu`), at most once per day (a failed download counts too), without any data about you.
+- **No network access by default.** No telemetry. Two requests exist, both opt-in: the public daily ECB reference rates (`ecb.europa.eu`), at most once per day (a failed download counts too), without any data about you; and the Fable weekly limit from Anthropic's usage endpoint (`api.anthropic.com/api/oauth/usage`), at most about every 5 minutes, only while Fable is the model on a Claude subscription. For that one Claude Code adds your login itself; Tokenomics holds only an opaque handle, never the token, and sends nothing about your work.
 - **One program, read-only.** It runs only `git`, with three fixed read-only commands (`rev-parse`, `status`, `diff --numstat`), locally in the project folder, with a 5-second timeout. They switch off git's file-system monitor, external diff programs and text converters, so a repository's own git configuration cannot make them start another program. With *No* to project + git in `/tokenomics-setup` and the changes pane closed, it runs none.
-- **Minimal reading.** Session figures from Claude Code's plugin interface; your recent chat messages only during `/tokenomics-setup`, to guess your language, never stored or sent.
-- **Minimal storage.** Only your setup choices, today's session costs (two numbers per session, kept until the day after) and which limit periods were already announced, in Claude Code's local plugin store.
+- **Minimal reading.** Session figures from Claude Code's plugin interface; your recent chat messages only during `/tokenomics-setup`, to guess your language, never stored or sent; if opted in, the Fable row of Anthropic's usage answer.
+- **Minimal storage.** Only your setup choices, today's session costs (two numbers per session, kept until the day after) and which limit periods were already announced, and, if opted in, the last ECB rate, the last Fable weekly reading and the time of the last Fable request (deleted when you switch it off), in Claude Code's local plugin store.
 - **No dependencies.** No packages from npm or anywhere else; all code is in this repository.
 
 See the **Privacy** section of the [README](README.md) for the full list.
