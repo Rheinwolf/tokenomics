@@ -15,7 +15,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # No macOS: GitHub's hosted macOS runners often never picked the job up, and the
+        # checks are plain TypeScript with nothing system-specific that Windows (paths,
+        # line endings) and Ubuntu do not already cover.
+        os: [ubuntu-latest, windows-latest]
         node: ['22.18', '24']
     steps:
       - uses: actions/checkout@v7
