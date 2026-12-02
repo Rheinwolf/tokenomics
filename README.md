@@ -2,12 +2,12 @@
 
 # Tokenomics
 
-**Version 0.26.0** · MIT license · [Wiki](https://github.com/Rheinwolf/tokenomics/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Accessibility](ACCESSIBILITY.md)
+**Version 0.27.0** · MIT license · [Wiki](https://github.com/Rheinwolf/tokenomics/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Accessibility](ACCESSIBILITY.md)
 
 *Token + economics:* a calm, readable bar above the prompt in Claude Code (desktop app and terminal) that shows what the current session costs and how much of your limits it uses:
 
 ```
-Tokenomics 0.26.0  ·  1h30m  ·  API value this session: $4.37 · covered by subscription  ·  5h limit 41% · resets in 1h59m  ·  7d limit 17% · resets in 3d11h  ·  context 38%  ·  Opus 5.5  ·  LottoLabor · main ✗
+Tokenomics 0.27.0  ·  1h30m  ·  API value this session: $4.37 · covered by subscription  ·  5h limit 41% · resets in 1h59m  ·  7d limit 17% · resets in 3d11h  ·  context 38%  ·  Opus 5.5  ·  LottoLabor · main ✗
 ```
 
 <!-- Screenshot: docs/screenshot.png -->
@@ -107,11 +107,40 @@ To run Tokenomics from a folder while you change it, see [CONTRIBUTING.md](CONTR
 claude --plugin-dir /path/to/tokenomics
 ```
 
+### Updating
+
+Claude Code does not update plugins from marketplaces you added yourself unless auto-update is on for that marketplace, so an install can stay on an old version. The update script brings every Tokenomics install on the computer to the newest version: the user install, and project or local installs in their own folders. It only runs Claude Code's own plugin commands (`claude plugin list`, `claude plugin marketplace update`, `claude plugin update`) and says plainly when something could not be updated, for example offline. On Windows it also finds the copy of Claude Code that comes with the desktop app; on macOS and Linux it needs the `claude` command.
+
+Windows (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/Rheinwolf/tokenomics/main/update.ps1 | iex
+```
+
+macOS and Linux (needs the `claude` command):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Rheinwolf/tokenomics/main/update.sh | sh
+```
+
+Prefer to read it first? Download [`update.ps1`](update.ps1) or [`update.sh`](update.sh), look at it, and run it with its full path, e.g. `powershell -ExecutionPolicy Bypass -File "$HOME\Downloads\update.ps1"` or `sh ~/Downloads/update.sh`. Then restart the Claude app or start a new session; the bar starts with its version.
+
+An install from before 0.11.0 (plugin `tokenomics`, marketplace `tokenomics`) cannot be updated in place; the script recognises it and prints the three commands that replace it.
+
+To get future versions without the script, switch on auto-update for the `rheinwolf` marketplace in Claude Code's plugin manager (*Turn on auto-update*, under `/plugin` → Marketplaces in a terminal session), where your Claude Code offers it.
+
+Without the script: in the desktop app via **+** → **Plugins**; in a terminal with
+
+```
+claude plugin marketplace update rheinwolf
+claude plugin update tokenomics-bar@rheinwolf
+```
+
 ### After installing
 
 - Your setup choices (language, which items show, currency) are saved once and apply in every session and project.
 - You can switch Tokenomics off any time in Claude Code's plugin management, also for single projects.
-- Updates arrive through the plugin management. The bar always starts with its version, `Tokenomics x.y.z`.
+- To update, see [Updating](#updating). The bar always starts with its version, `Tokenomics x.y.z`.
 
 ## Setup
 
@@ -220,7 +249,7 @@ Found a security problem? Please report it privately, see [SECURITY.md](SECURITY
 node --test "test/*.test.ts"
 ```
 
-runs every check in `test/` with Node's built-in test runner: the formatter against sample data (subscription, API billing, missing values, Windows paths), edge cases (broken git output, NaN and negative values, limits above 100 %, Unicode names, incomplete ECB data), the translations, a syntax check and the version check. GitHub Actions runs the same on Ubuntu, Windows and macOS for every push and pull request.
+runs every check in `test/` with Node's built-in test runner: the formatter against sample data (subscription, API billing, missing values, Windows paths), edge cases (broken git output, NaN and negative values, limits above 100 %, Unicode names, incomplete ECB data), the translations, a syntax check and the version check. GitHub Actions runs the same on Ubuntu and Windows for every push and pull request (see `.github/workflows/ci.yml`).
 
 ## Contributing
 

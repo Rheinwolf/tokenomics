@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.0
+- Update scripts: `update.ps1` (Windows) and `update.sh` (macOS, Linux) bring every installed Tokenomics to the newest version with one line copied from the README, project and local installs included. They only run Claude Code's own plugin commands, say plainly when an update did not happen (for example offline), and recognise installs from before 0.11.0. `update.ps1` also finds the copy of Claude Code that comes with the desktop app
+- SECURITY.md: the supported version is the latest release
+
 ## 0.26.0
 - No change to the bar itself
 - CI tests on Ubuntu and Windows; macOS left out, because GitHub's macOS runners kept not picking the jobs up

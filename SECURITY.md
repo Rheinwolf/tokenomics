@@ -2,11 +2,11 @@
 
 ## Supported versions
 
-Only the latest release gets security fixes. Please update before reporting.
+Only the latest release gets security fixes. Please update before reporting (see *Updating* in the README).
 
 | Version | Supported |
 |---|---|
-| latest 0.4.x | ✅ |
+| the latest release | ✅ |
 | older | ❌ |
 
 ## Reporting a vulnerability
