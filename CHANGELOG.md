@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3
+- Update scripts: `update.ps1` (Windows) and `update.sh` (macOS, Linux) bring every installed Tokenomics to the newest version with one line copied from the README, project and local installs included. They only run Claude Code's own plugin commands, say plainly when an update did not happen (for example offline), and recognise installs from before 0.4.2. `update.ps1` also finds the copy of Claude Code that comes with the desktop app
+- SECURITY.md: the supported version is the latest release
+- CI tests on Ubuntu and Windows; macOS left out, because GitHub's macOS runners kept not picking the jobs up
+
 ## 0.7.2
 - Fable weekly limit (opt-in): while Fable is the model, the bar shows `Fable 5.2 · 7d limit 42% · resets in 3d11h` behind the model name, in traffic-light colours with △ / ▲. Any other model shows only its name
 - Claude Code does not pass this limit to plugins, so Tokenomics asks Anthropic's usage endpoint for it, the request /usage makes: at most about every 5 minutes (one timer for all sessions), only while Fable is the model on a Claude subscription, with your login added by Claude Code (Tokenomics never sees the token). Off by default; `/tokenomics-setup` asks, and only an explicit *Yes* switches it on
