@@ -36,7 +36,7 @@ Run them before every pull request:
 node --test "test/*.test.ts"
 ```
 
-For a coverage report add `--experimental-test-coverage`. The same checks run automatically on GitHub (Ubuntu, Windows, macOS) for every push and pull request; see `.github/workflows/ci.yml`. New edge cases belong in `test/edge.test.ts`.
+For a coverage report add `--experimental-test-coverage`. The same checks run automatically on GitHub (Ubuntu and Windows) for every push and pull request; see `.github/workflows/ci.yml`. New edge cases belong in `test/edge.test.ts`.
 
 ### Rules that matter
 
