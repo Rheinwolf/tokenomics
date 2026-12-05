@@ -1,5 +1,9 @@
 # Commands
 
+<!-- languages -->
+**English** · [简体中文](Commands-zh-Hans) · [हिन्दी](Commands-hi) · [Español](Commands-es) · [العربية](Commands-ar) · [Français](Commands-fr) · [বাংলা](Commands-bn) · [Português](Commands-pt) · [Русский](Commands-ru) · [Bahasa Indonesia](Commands-id) · [اردو](Commands-ur) · [Deutsch](Commands-de) · [日本語](Commands-ja) · [Italiano](Commands-it) · [Polski](Commands-pl) · [Nederlands](Commands-nl)
+<!-- /languages -->
+
 | Command | What it does |
 |---|---|
 | `/tokenomics-setup` | the guided [[Setup]] |

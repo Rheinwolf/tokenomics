@@ -2,12 +2,16 @@
 
 # Tokenomics
 
-**Version 0.28.0** · MIT license · [Wiki](https://github.com/Rheinwolf/tokenomics/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Accessibility](ACCESSIBILITY.md)
+<!-- languages -->
+**English** · [简体中文](translations/zh-Hans/README.md) · [हिन्दी](translations/hi/README.md) · [Español](translations/es/README.md) · [العربية](translations/ar/README.md) · [Français](translations/fr/README.md) · [বাংলা](translations/bn/README.md) · [Português](translations/pt/README.md) · [Русский](translations/ru/README.md) · [Bahasa Indonesia](translations/id/README.md) · [اردو](translations/ur/README.md) · [Deutsch](translations/de/README.md) · [日本語](translations/ja/README.md) · [Italiano](translations/it/README.md) · [Polski](translations/pl/README.md) · [Nederlands](translations/nl/README.md)
+<!-- /languages -->
+
+**Version 0.29.0** · MIT license · [Wiki](https://github.com/Rheinwolf/tokenomics/wiki) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Accessibility](ACCESSIBILITY.md)
 
 *Token + economics:* a calm, readable bar above the prompt in Claude Code (desktop app and terminal) that shows what the current session costs and how much of your limits it uses:
 
 ```
-Tokenomics 0.28.0  ·  1h30m  ·  API value this session: $4.37 · covered by subscription  ·  5h limit 41% · resets in 1h59m  ·  7d limit 17% · resets in 3d11h  ·  context 38%  ·  Opus 5.5  ·  LottoLabor · main ✗
+Tokenomics 0.29.0  ·  1h30m  ·  API value this session: $4.37 · covered by subscription  ·  5h limit 41% · resets in 1h59m  ·  7d limit 17% · resets in 3d11h  ·  context 38%  ·  Opus 5.5  ·  LottoLabor · main ✗
 ```
 
 > **Early Access:** Tokenomics is built on Claude Code's mod interface, which Claude Code itself marks as Early Access: it may change between Claude Code releases without notice. If the bar disappears after a Claude Code update, see [Troubleshooting](https://github.com/Rheinwolf/tokenomics/wiki/Troubleshooting#the-bar-disappeared-after-a-claude-code-update) and please [report it](https://github.com/Rheinwolf/tokenomics/issues/new/choose).
@@ -144,6 +148,8 @@ claude plugin update tokenomics-bar@rheinwolf
 - You can switch Tokenomics off any time in Claude Code's plugin management, also for single projects.
 - To update, see [Updating](#updating). The bar always starts with its version, `Tokenomics x.y.z`.
 
+Every release is also published on GitHub Packages as the npm package `@rheinwolf/tokenomics-bar` (see *Packages* on the repository page), as an archive of that version. Claude Code does not install plugins from there, so use one of the ways above.
+
 ## Setup
 
 After installing, type:
@@ -255,7 +261,7 @@ runs every check in `test/` with Node's built-in test runner: the formatter agai
 
 ## Contributing
 
-Bug reports, ideas and translations are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). How Tokenomics handles colour vision deficiency and other needs is described in [ACCESSIBILITY.md](ACCESSIBILITY.md).
+Bug reports, ideas and translations are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). This README, the other docs and the wiki are also available in 15 more languages (the links at the top); they were translated with AI help, and English stays the main version. How Tokenomics handles colour vision deficiency and other needs is described in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## License
 

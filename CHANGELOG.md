@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.0
+- No change to the bar itself
+- Every commit now has its own version, so the numbers changed. The old 0.1.0 is now 0.3.0, 0.2.0 is 0.4.0, 0.3.0 is 0.8.0, 0.4.0 to 0.4.8 are 0.9.0 to 0.17.0, 0.5.0 is 0.18.0, 0.6.0 is 0.19.0, 0.6.1 is 0.20.0, 0.7.0 is 0.21.0, 0.7.1 is 0.24.0, 0.7.2 is 0.25.0, 0.7.3 is 0.27.0, 0.7.4 is 0.28.0, and this release, called 0.7.5 until now, is 0.29.0. The commits in between got the numbers in between, each with its own section below
+- The README, CONTRIBUTING, SECURITY, ACCESSIBILITY, the Code of Conduct and every wiki page are now available in 16 languages: English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский, Bahasa Indonesia, اردو, Deutsch, 日本語, Italiano, Polski and Nederlands. A language bar at the top of each page switches between them. They were translated with the help of AI, say so at the top, and the English text stays the main version
+- Translated docs live in `translations/<code>/`, translated wiki pages in `wiki/<code>/`; the release now copies these language folders to the GitHub wiki as well
+- New check `test/translations.test.ts`: every translation is there and nothing else, each was made from the current English text (a checksum in its first line), language bars are complete, headings and code blocks match the English, and bold or italic markers render. The version check covers the translations too
+- Every release is now also published to GitHub Packages as the npm package `@rheinwolf/tokenomics-bar`, and the first run adds all earlier releases from 0.1.0 on. It is an archive of each version; Claude Code installs the plugin from the marketplace as before
+
 ## 0.28.0
 - No change to the bar itself
 - Releases are automatic: when a new version reaches `main`, GitHub Actions create the tag and the release with the notes from this changelog. A push without a new version releases nothing
