@@ -1,10 +1,14 @@
 # What the bar shows
 
+<!-- languages -->
+**English** · [简体中文](What-the-bar-shows-zh-Hans) · [हिन्दी](What-the-bar-shows-hi) · [Español](What-the-bar-shows-es) · [العربية](What-the-bar-shows-ar) · [Français](What-the-bar-shows-fr) · [বাংলা](What-the-bar-shows-bn) · [Português](What-the-bar-shows-pt) · [Русский](What-the-bar-shows-ru) · [Bahasa Indonesia](What-the-bar-shows-id) · [اردو](What-the-bar-shows-ur) · [Deutsch](What-the-bar-shows-de) · [日本語](What-the-bar-shows-ja) · [Italiano](What-the-bar-shows-it) · [Polski](What-the-bar-shows-pl) · [Nederlands](What-the-bar-shows-nl)
+<!-- /languages -->
+
 From left to right:
 
 | Segment | Example | Notes |
 |---|---|---|
-| Name and version | `Tokenomics 0.7.4` | always first |
+| Name and version | `Tokenomics 0.7.5` | always first |
 | Session time | `1h30m` | since the session started (a resumed session counts from its first start) |
 | Cost or value | `API value this session: $4.37` | see [[The cost figure]] |
 | 5-hour limit | `5h limit 41% · resets in 1h59m` | subscriptions only |

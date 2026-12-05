@@ -1,5 +1,9 @@
 # Traffic light
 
+<!-- languages -->
+**English** · [简体中文](Traffic-light-zh-Hans) · [हिन्दी](Traffic-light-hi) · [Español](Traffic-light-es) · [العربية](Traffic-light-ar) · [Français](Traffic-light-fr) · [বাংলা](Traffic-light-bn) · [Português](Traffic-light-pt) · [Русский](Traffic-light-ru) · [Bahasa Indonesia](Traffic-light-id) · [اردو](Traffic-light-ur) · [Deutsch](Traffic-light-de) · [日本語](Traffic-light-ja) · [Italiano](Traffic-light-it) · [Polski](Traffic-light-pl) · [Nederlands](Traffic-light-nl)
+<!-- /languages -->
+
 The 5-hour limit, the 7-day limit, the Fable weekly limit (behind the model name, if switched on) and the context fill use the same thresholds:
 
 | Used | Colour | Symbol |
