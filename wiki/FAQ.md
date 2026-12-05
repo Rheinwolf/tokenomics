@@ -1,5 +1,9 @@
 # FAQ
 
+<!-- languages -->
+**English** · [简体中文](FAQ-zh-Hans) · [हिन्दी](FAQ-hi) · [Español](FAQ-es) · [العربية](FAQ-ar) · [Français](FAQ-fr) · [বাংলা](FAQ-bn) · [Português](FAQ-pt) · [Русский](FAQ-ru) · [Bahasa Indonesia](FAQ-id) · [اردو](FAQ-ur) · [Deutsch](FAQ-de) · [日本語](FAQ-ja) · [Italiano](FAQ-it) · [Polski](FAQ-pl) · [Nederlands](FAQ-nl)
+<!-- /languages -->
+
 **Does Tokenomics cost anything?**
 No. It is free and open source under the MIT license, and it makes no model calls of its own.
 
@@ -7,7 +11,7 @@ No. It is free and open source under the MIT license, and it makes no model call
 No. It is what the session would cost at API list prices; your plan price is not subtracted. See [[The cost figure]].
 
 **Why is the bar in English?**
-So it reads the same for everyone and stays short. The setup and `/tokenomics-explain` are translated; see [[Translations]].
+So it reads the same for everyone and stays short. The setup, `/tokenomics-explain`, the documentation and this wiki are translated; see [[Translations]].
 
 **Is Tokenomics in Anthropic's official plugin directory?**
 Not yet. The directory currently accepts plugins with their own code (mods) only from verified organizations. Tokenomics is installed from its own GitHub marketplace instead, see [[Installation]].

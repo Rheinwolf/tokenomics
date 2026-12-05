@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.5
+- No change to the bar itself
+- The README, CONTRIBUTING, SECURITY, ACCESSIBILITY, the Code of Conduct and every wiki page are now available in 16 languages: English, 简体中文, हिन्दी, Español, العربية, Français, বাংলা, Português, Русский, Bahasa Indonesia, اردو, Deutsch, 日本語, Italiano, Polski and Nederlands. A language bar at the top of each page switches between them. They were translated with the help of AI, say so at the top, and the English text stays the main version
+- Translated docs live in `translations/<code>/`, translated wiki pages in `wiki/<code>/`; the release now copies these language folders to the GitHub wiki as well
+- New check `test/translations.test.ts`: every translation is there and nothing else, each was made from the current English text (a checksum in its first line), language bars are complete, headings and code blocks match the English, and bold or italic markers render. The version check covers the translations too
+- Every release is now also published to GitHub Packages as the npm package `@rheinwolf/tokenomics-bar`, and the first run adds all earlier releases from 0.1.0 on. It is an archive of each version; Claude Code installs the plugin from the marketplace as before
+
 ## 0.7.4
 - No change to the bar itself
 - Releases are automatic: when a new version reaches `main`, GitHub Actions create the tag and the release with the notes from this changelog. A push without a new version releases nothing
