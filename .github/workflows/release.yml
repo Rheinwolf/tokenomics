@@ -1,31 +1,83 @@
 name: Release
 
-# Pushing a tag like v1.2.3 creates the GitHub release, with the notes taken
-# from that version's section in CHANGELOG.md. Fails if the section is missing.
+# Runs on every push to main.
+# - When the version in .claude-plugin/plugin.json has no release yet: run all checks,
+#   create the annotated tag vX.Y.Z and the GitHub release, with the notes taken from
+#   that version's section in CHANGELOG.md. Fails if the section is missing.
+# - Always: copy the pages in wiki/ to the GitHub wiki (nothing happens if they match).
+# Tag and release are made in this one workflow on purpose: a tag pushed by a workflow
+# does not start other workflows.
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
+      - name: Version and whether it is released already
+        id: v
+        run: |
+          version=$(node -p "require('./.claude-plugin/plugin.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "Release v$version exists already: nothing to release."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Version $version has no release yet."
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Run all checks
+        if: steps.v.outputs.new == 'true'
         run: node --test "test/*.test.ts"
       - name: Release notes from CHANGELOG.md
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v v="## $version" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then echo "No CHANGELOG section for $version"; exit 1; fi
-          cat notes.md
-      - name: Create release
+        if: steps.v.outputs.new == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "Tokenomics ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          awk -v v="## $VERSION" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "No CHANGELOG section for $VERSION"; exit 1; fi
+          cat notes.md
+      - name: Create tag
+        if: steps.v.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "Tag v$VERSION exists already."
+          else
+            git -c user.name=Rheinwolf -c user.email=noreply@example.invalid tag -a "v$VERSION" -m "$VERSION"
+            git push origin "v$VERSION"
+          fi
+      - name: Create release
+        if: steps.v.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: gh release create "v$VERSION" --title "Tokenomics $VERSION" --notes-file notes.md --verify-tag
+      - name: Copy wiki/ to the GitHub wiki
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          git clone -q --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-repo
+          find wiki-repo -maxdepth 1 -type f -name '*.md' -delete
+          cp wiki/*.md wiki-repo/
+          cd wiki-repo
+          git add -A
+          if git diff --cached --quiet; then echo "The wiki matches wiki/ already."; exit 0; fi
+          git -c user.name=Rheinwolf -c user.email=noreply@example.invalid commit -q -m "$VERSION"
+          git push -q origin HEAD
+          echo "Wiki updated."

@@ -48,14 +48,19 @@ For a coverage report add `--experimental-test-coverage`. The same checks run au
 
 ### Versions
 
-Pushing a tag `vX.Y.Z` makes GitHub Actions run the checks and create the release with that version's section from `CHANGELOG.md` as notes; a missing section fails the release. Dependabot keeps the GitHub Actions up to date.
+Releases are automatic. When a new version reaches `main`, GitHub Actions run the checks, create the tag `vX.Y.Z` and the release with that version's section from `CHANGELOG.md` as notes; a missing section fails the release. A push to `main` without a new version releases nothing. Dependabot keeps the GitHub Actions up to date.
 
 Every release changes the version in all of these, and `test/version.test.ts` makes sure they match:
 
 - `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`
 - `VERSION` in `hooks/explain.ts`
 - the `**Version x.y.z**` line and the example bar in `README.md`
+- the example bar in `wiki/Home.md` and the first row in `wiki/What-the-bar-shows.md`
 - a new entry at the top of `CHANGELOG.md`
+
+### Wiki
+
+The pages of the [wiki](https://github.com/Rheinwolf/tokenomics/wiki) live in the `wiki/` folder. Edit them there, in a pull request like any other change; every push to `main` copies the folder to the wiki and replaces what is there, so changes made in the wiki's web editor do not last.
 
 In a pull request you may leave the version alone; the maintainer sets it when releasing.
 

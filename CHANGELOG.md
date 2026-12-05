@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.4
+- No change to the bar itself
+- Releases are automatic: when a new version reaches `main`, GitHub Actions create the tag and the release with the notes from this changelog. A push without a new version releases nothing
+- The wiki pages now live in the repository (`wiki/`) and are copied to the GitHub wiki on every push to `main`; the version check also covers the examples in the wiki
+- README and wiki (Troubleshooting): Claude Code's mod interface is Early Access and may change with a Claude Code update, and what to do if the bar disappears afterwards
+
 ## 0.7.3
 - Update scripts: `update.ps1` (Windows) and `update.sh` (macOS, Linux) bring every installed Tokenomics to the newest version with one line copied from the README, project and local installs included. They only run Claude Code's own plugin commands, say plainly when an update did not happen (for example offline), and recognise installs from before 0.4.2. `update.ps1` also finds the copy of Claude Code that comes with the desktop app
 - SECURITY.md: the supported version is the latest release
