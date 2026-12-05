@@ -1,0 +1,1 @@
+[Tokenomics](https://github.com/Rheinwolf/tokenomics) · MIT license · [Releases](https://github.com/Rheinwolf/tokenomics/releases) · [Report a bug](https://github.com/Rheinwolf/tokenomics/issues/new/choose)

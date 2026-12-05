@@ -14,5 +14,10 @@ for (const [where, v] of Object.entries({ 'plugin.json': plugin, 'marketplace.js
   assert.equal(v, VERSION, `${where} says ${v}, explain.ts says ${VERSION}`)
 }
 for (const m of read('README.md').matchAll(/Tokenomics ([0-9]+[.][0-9]+[.][0-9]+)/g)) assert.equal(m[1], VERSION, `README example says Tokenomics ${m[1]}`)
+for (const page of ['wiki/Home.md', 'wiki/What-the-bar-shows.md']) {
+  const found = [...read(page).matchAll(/Tokenomics ([0-9]+[.][0-9]+[.][0-9]+)/g)]
+  assert.ok(found.length > 0, `${page} names no version`)
+  for (const m of found) assert.equal(m[1], VERSION, `${page} says Tokenomics ${m[1]}`)
+}
 for (const l of LANGS) assert.ok(EXPLAIN_LANGS.includes(l.code), `no explain text for ${l.code}`)
 console.log(`Version ${VERSION} is the same everywhere; explain covers all ${LANGS.length} languages.`)
